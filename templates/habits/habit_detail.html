@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}{{ habit.title }}{% endblock %}
+{% block content %}
+<div class="row">
+    <h1>{{ habit.title }}</h1>
+    <div>
+        <a class="btn" href="{% url 'habits:update' habit.pk %}">Изменить</a>
+        <a class="btn btn-danger" href="{% url 'habits:delete' habit.pk %}">Удалить</a>
+    </div>
+</div>
+<p class="muted">Категория: {{ habit.category.name }} · Цель: {{ habit.target_per_week }} раз в неделю · Создана: {{ habit.created_at|date:"d.m.Y" }}</p>
+{% if habit.description %}<p>{{ habit.description|linebreaksbr }}</p>{% endif %}
+<p>Текущая серия: <strong>{{ habit.streak }}</strong> дн.</p>
+
+<form method="post" action="{% url 'habits:toggle' habit.pk %}">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ habit.get_absolute_url }}">
+    <button class="btn {% if habit.done_today %}btn-done{% endif %}" type="submit">
+        {% if habit.done_today %}✔ Выполнено сегодня (снять){% else %}Отметить сегодня{% endif %}
+    </button>
+</form>
+
+<h2>Добавить отметку за дату</h2>
+<form method="post" class="form">
+    {% csrf_token %}
+    {% include "habits/_form_fields.html" %}
+    <button class="btn" type="submit">Добавить</button>
+</form>
+
+<h2>История</h2>
+{% if completions %}
+<table>
+    <tr><th>Дата</th><th>Комментарий</th><th></th></tr>
+    {% for c in completions %}
+    <tr>
+        <td>{{ c.date|date:"d.m.Y" }}</td>
+        <td>{{ c.comment }}</td>
+        <td>
+            <form method="post" action="{% url 'habits:completion_delete' c.pk %}">
+                {% csrf_token %}
+                <button class="link" type="submit">удалить</button>
+            </form>
+        </td>
+    </tr>
+    {% endfor %}
+</table>
+{% else %}
+    <p class="muted">Отметок пока нет.</p>
+{% endif %}
+<p><a href="{% url 'habits:list' %}">← К списку</a></p>
+{% endblock %}
